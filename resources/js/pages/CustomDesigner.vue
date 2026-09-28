@@ -44,7 +44,6 @@ const onCanvasReady = (el: HTMLElement) => {
     watch(baseShape, (val) => sceneMethods.switchCakeShape(val));
     watch([frostingStyle, frostingColor], ([style, color]) => {
         sceneMethods.applyFrostingAndDecor(style, color);
-        sceneMethods.setPreviewBackground(color);
     });
     watch(interactionMode, (val) => sceneMethods.currentMode.value = val);
     watch(selectedDecoType, (val) => sceneMethods.selectedDeco.value = val);
@@ -56,7 +55,7 @@ const onCanvasReady = (el: HTMLElement) => {
     watch(pipingThickness, (val) => sceneMethods.pipingThickness.value = val);
     watch(customText, (val) => sceneMethods.customText.value = val);
     watch(packaging, (val) => sceneMethods.switchPackaging(val));
-    sceneMethods.setPreviewBackground(frostingColor.value);
+    sceneMethods.setPreviewBackground();
 };
 
 const handleUndo = () => sceneMethods?.undoDecoration();

@@ -19,18 +19,18 @@ onMounted(() => {
 </script>
 
 <template>
-    <div class="relative h-full w-full overflow-hidden bg-white">
+    <div class="relative h-full w-full overflow-hidden bg-[#743653]">
         <!-- Canvas Container -->
         <div ref="canvasContainer" class="h-full w-full outline-none" tabindex="0"></div>
         
         <!-- Loading Overlay -->
         <div 
             v-if="!isReady" 
-            class="absolute inset-0 z-10 flex items-center justify-center bg-white/80 backdrop-blur-sm transition-opacity duration-300"
+            class="absolute inset-0 z-10 flex items-center justify-center bg-[#743653]/90 backdrop-blur-sm transition-opacity duration-300"
         >
             <div class="flex flex-col items-center gap-4">
-                <div class="h-10 w-10 animate-spin rounded-full border-4 border-outline-variant/30 border-t-[#ac2471]"></div>
-                <span class="font-display font-bold text-[#ac2471] tracking-wider animate-pulse">Memuat Studio...</span>
+                <div class="h-10 w-10 animate-spin rounded-full border-4 border-white/30 border-t-white"></div>
+                <span class="font-display font-bold tracking-wider text-white animate-pulse">Memuat Studio...</span>
             </div>
         </div>
 

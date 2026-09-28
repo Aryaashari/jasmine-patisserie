@@ -16,9 +16,8 @@ import { CakeTopperProvider } from './CakeTopperProvider';
 
 export function useDesignerScene(canvasContainerRef: Ref<HTMLElement | null>) {
     const isReady = ref(false);
-    const previewBackgroundColor = 0xffffff;
-    const lightCakeFloorColor = 0xe4e7eb;
-    const darkCakeFloorColor = 0xf6f7f8;
+    const previewBackgroundColor = 0x743653;
+    const previewFloorColor = 0x874661;
 
     // Three.js instances
     let scene: THREE.Scene;
@@ -164,7 +163,7 @@ return;
         // Floor
         floor = new THREE.Mesh(
             new THREE.PlaneGeometry(100, 100),
-            new THREE.MeshStandardMaterial({ color: lightCakeFloorColor, roughness: 0.95, metalness: 0.0 })
+            new THREE.MeshStandardMaterial({ color: previewFloorColor, roughness: 0.95, metalness: 0.0 })
         );
         floor.rotation.x = -Math.PI / 2;
         floor.position.y = -0.2;
@@ -521,7 +520,7 @@ scene.add(currentPackaging);
 }
     };
 
-    const setPreviewBackground = (frostingColor: string) => {
+    const setPreviewBackground = () => {
         if (!scene) {
 return;
 }
@@ -530,12 +529,6 @@ return;
 
         if (scene.fog) {
             scene.fog.color.set(previewBackgroundColor);
-        }
-
-        if (floor) {
-            const cakeColor = new THREE.Color(frostingColor);
-            const luminance = (0.2126 * cakeColor.r) + (0.7152 * cakeColor.g) + (0.0722 * cakeColor.b);
-            floor.material.color.set(luminance > 0.72 ? lightCakeFloorColor : darkCakeFloorColor);
         }
     };
 
@@ -621,6 +614,7 @@ exportScene.add(currentPackaging.clone());
         if (renderer) {
             renderer.dispose();
         }
+
     };
 
     return {
