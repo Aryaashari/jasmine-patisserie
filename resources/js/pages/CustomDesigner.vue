@@ -13,12 +13,15 @@ const totalSteps = 5;
 const baseShape = ref(0);
 const frostingStyle = ref('smooth_buttercream');
 const frostingColor = ref('#FFFBF2');
-const interactionMode = ref<'place_deco' | 'transform_translate' | 'transform_rotate' | 'draw_piping'>('place_deco');
+const interactionMode = ref<
+    'place_deco' | 'transform_translate' | 'transform_rotate' | 'draw_piping'
+>('place_deco');
 const selectedDecoType = ref('none');
 const decoColor = ref('#FFB7B2');
 const decoScale = ref(1.0);
 const pipingThickness = ref(0.015);
 const customText = ref('');
+const candleNumber = ref(0);
 const packaging = ref('none');
 
 // Canvas ref
@@ -33,27 +36,32 @@ const isSceneReady = ref(false);
 const onCanvasReady = (el: HTMLElement) => {
     canvasContainerRef.value = el;
     sceneMethods = useDesignerScene(canvasContainerRef);
-    
+
     // Sync local state refs with scene composable
     isSceneReady.value = sceneMethods.isReady.value;
-    watch(sceneMethods.isReady, (val) => {
-        isSceneReady.value = val;
-    }, { immediate: true });
+    watch(
+        sceneMethods.isReady,
+        (val) => {
+            isSceneReady.value = val;
+        },
+        { immediate: true },
+    );
 
     // We need to map our wizard state changes to the Three.js scene update functions.
     watch(baseShape, (val) => sceneMethods.switchCakeShape(val));
     watch([frostingStyle, frostingColor], ([style, color]) => {
         sceneMethods.applyFrostingAndDecor(style, color);
     });
-    watch(interactionMode, (val) => sceneMethods.currentMode.value = val);
-    watch(selectedDecoType, (val) => sceneMethods.selectedDeco.value = val);
-    watch(decoColor, (val) => sceneMethods.decoColor.value = val);
+    watch(interactionMode, (val) => (sceneMethods.currentMode.value = val));
+    watch(selectedDecoType, (val) => (sceneMethods.selectedDeco.value = val));
+    watch(decoColor, (val) => (sceneMethods.decoColor.value = val));
     watch(decoScale, (val) => {
         sceneMethods.decoScale.value = val;
         sceneMethods.updateLastDecoScale(val);
     });
-    watch(pipingThickness, (val) => sceneMethods.pipingThickness.value = val);
-    watch(customText, (val) => sceneMethods.customText.value = val);
+    watch(pipingThickness, (val) => (sceneMethods.pipingThickness.value = val));
+    watch(customText, (val) => (sceneMethods.customText.value = val));
+    watch(candleNumber, (val) => (sceneMethods.candleNumber.value = val));
     watch(packaging, (val) => sceneMethods.switchPackaging(val));
     sceneMethods.setPreviewBackground();
 };
@@ -71,14 +79,17 @@ onBeforeUnmount(() => {
 <template>
     <MainLayout>
         <Head title="Desainer Kue Kustom | Jasmine Patisserie" />
-        
-        <div class="mt-[88px] h-[calc(100dvh-88px)] w-full overflow-hidden md:mt-[104px] md:h-[calc(100dvh-104px)]">
+
+        <div
+            class="mt-[88px] h-[calc(100dvh-88px)] w-full overflow-hidden md:mt-[104px] md:h-[calc(100dvh-104px)]"
+        >
             <!-- Mobile: Vertical Split, Desktop: Horizontal Split -->
             <div class="flex h-full flex-col-reverse md:flex-row">
-                
                 <!-- Left Panel (Wizard) -->
-                <div class="h-1/2 w-full md:h-full md:w-[40%] lg:w-[35%] z-20 relative shadow-[4px_0_24px_rgba(0,0,0,0.05)]">
-                    <DesignerWizard 
+                <div
+                    class="relative z-20 h-1/2 w-full shadow-[4px_0_24px_rgba(0,0,0,0.05)] md:h-full md:w-[40%] lg:w-[35%]"
+                >
+                    <DesignerWizard
                         v-model:currentStep="currentStep"
                         :totalSteps="totalSteps"
                         v-model:baseShape="baseShape"
@@ -90,6 +101,7 @@ onBeforeUnmount(() => {
                         v-model:decoScale="decoScale"
                         v-model:pipingThickness="pipingThickness"
                         v-model:customText="customText"
+                        v-model:candleNumber="candleNumber"
                         v-model:packaging="packaging"
                         @undo="handleUndo"
                         @clear="handleClear"
@@ -99,13 +111,14 @@ onBeforeUnmount(() => {
                 </div>
 
                 <!-- Right Panel (3D Canvas) -->
-                <div class="h-1/2 w-full md:h-full md:w-[60%] lg:w-[65%] z-10 sticky top-0">
-                    <DesignerCanvas 
+                <div
+                    class="sticky top-0 z-10 h-1/2 w-full md:h-full md:w-[60%] lg:w-[65%]"
+                >
+                    <DesignerCanvas
                         :isReady="isSceneReady"
                         @ready="onCanvasReady"
                     />
                 </div>
-
             </div>
         </div>
     </MainLayout>

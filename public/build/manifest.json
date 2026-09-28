@@ -1,13 +1,13 @@
 {
-  "_GalleryCakeCard-Bg0Jhfmw.js": {
-    "file": "assets/GalleryCakeCard-Bg0Jhfmw.js",
+  "_GalleryCakeCard-FfR1JKct.js": {
+    "file": "assets/GalleryCakeCard-FfR1JKct.js",
     "name": "GalleryCakeCard",
     "imports": [
       "resources/js/app.ts"
     ]
   },
-  "_MainLayout-DrmpyrtH.js": {
-    "file": "assets/MainLayout-DrmpyrtH.js",
+  "_MainLayout-DdBGyCrU.js": {
+    "file": "assets/MainLayout-DdBGyCrU.js",
     "name": "MainLayout",
     "imports": [
       "resources/js/app.ts"
@@ -18,7 +18,7 @@
     "name": "_plugin-vue_export-helper"
   },
   "resources/css/app.css": {
-    "file": "assets/app-OmCNFNKx.css",
+    "file": "assets/app-Cad5TefF.css",
     "name": "app",
     "names": [
       "app.css"
@@ -27,7 +27,7 @@
     "isEntry": true
   },
   "resources/js/app.ts": {
-    "file": "assets/app-Lj6tAUhT.js",
+    "file": "assets/app-Bd_5i4sJ.js",
     "name": "app",
     "src": "resources/js/app.ts",
     "isEntry": true,
@@ -39,54 +39,54 @@
     ]
   },
   "resources/js/pages/CakeDetail.vue": {
-    "file": "assets/CakeDetail-BBhLsHii.js",
+    "file": "assets/CakeDetail-BbN3EVYs.js",
     "name": "CakeDetail",
     "src": "resources/js/pages/CakeDetail.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.ts",
-      "_MainLayout-DrmpyrtH.js",
-      "_GalleryCakeCard-Bg0Jhfmw.js"
+      "_MainLayout-DdBGyCrU.js",
+      "_GalleryCakeCard-FfR1JKct.js"
     ]
   },
   "resources/js/pages/CustomDesigner.vue": {
-    "file": "assets/CustomDesigner-RKDKP2jO.js",
+    "file": "assets/CustomDesigner-CX4dI005.js",
     "name": "CustomDesigner",
     "src": "resources/js/pages/CustomDesigner.vue",
     "isDynamicEntry": true,
     "imports": [
       "__plugin-vue_export-helper-BDNMzG2s.js",
       "resources/js/app.ts",
-      "_MainLayout-DrmpyrtH.js"
+      "_MainLayout-DdBGyCrU.js"
     ],
     "css": [
-      "assets/CustomDesigner-uA583Ove.css"
+      "assets/CustomDesigner-CvXNwvgb.css"
     ]
   },
   "resources/js/pages/Gallery.vue": {
-    "file": "assets/Gallery-CjDmpKJ2.js",
+    "file": "assets/Gallery-Dsp1kCYm.js",
     "name": "Gallery",
     "src": "resources/js/pages/Gallery.vue",
     "isDynamicEntry": true,
     "imports": [
       "__plugin-vue_export-helper-BDNMzG2s.js",
       "resources/js/app.ts",
-      "_MainLayout-DrmpyrtH.js",
-      "_GalleryCakeCard-Bg0Jhfmw.js"
+      "_MainLayout-DdBGyCrU.js",
+      "_GalleryCakeCard-FfR1JKct.js"
     ],
     "css": [
       "assets/Gallery-BqqCDgqG.css"
     ]
   },
   "resources/js/pages/Welcome.vue": {
-    "file": "assets/Welcome-CoNlRcgW.js",
+    "file": "assets/Welcome-CV8C7APS.js",
     "name": "Welcome",
     "src": "resources/js/pages/Welcome.vue",
     "isDynamicEntry": true,
     "imports": [
       "__plugin-vue_export-helper-BDNMzG2s.js",
       "resources/js/app.ts",
-      "_MainLayout-DrmpyrtH.js"
+      "_MainLayout-DdBGyCrU.js"
     ],
     "css": [
       "assets/Welcome-BHIX4pYa.css"

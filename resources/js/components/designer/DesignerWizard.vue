@@ -25,6 +25,7 @@ const props = defineProps<{
     decoScale: number;
     pipingThickness: number;
     customText: string;
+    candleNumber: number;
     packaging: string;
 }>();
 
@@ -46,6 +47,7 @@ const emit = defineEmits<{
     (e: 'update:decoScale', val: number): void;
     (e: 'update:pipingThickness', val: number): void;
     (e: 'update:customText', val: string): void;
+    (e: 'update:candleNumber', val: number): void;
     (e: 'update:packaging', val: string): void;
     (e: 'undo'): void;
     (e: 'clear'): void;
@@ -119,6 +121,7 @@ const prevStep = () => {
                         :decoScale="decoScale"
                         :pipingThickness="pipingThickness"
                         :customText="customText"
+                        :candleNumber="candleNumber"
                         @update:mode="(v) => emit('update:interactionMode', v)"
                         @update:selectedDeco="
                             (v) => emit('update:selectedDecoType', v)
@@ -129,6 +132,9 @@ const prevStep = () => {
                             (v) => emit('update:pipingThickness', v)
                         "
                         @update:customText="(v) => emit('update:customText', v)"
+                        @update:candleNumber="
+                            (v) => emit('update:candleNumber', v)
+                        "
                         @undo="emit('undo')"
                         @clear="emit('clear')"
                     />

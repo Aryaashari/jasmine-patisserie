@@ -1,10 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { TextGeometry } from 'three/examples/jsm/geometries/TextGeometry.js';
-import type { Font } from 'three/examples/jsm/loaders/FontLoader.js';
-import { FontLoader } from 'three/examples/jsm/loaders/FontLoader.js';
 import { ref, shallowRef } from 'vue';
 import type { Ref } from 'vue';
 
@@ -13,6 +12,7 @@ import { CakeDecorationsProvider } from './CakeDecorationsProvider';
 import { CakeFrostingPack, PastelColors } from './CakeFrostingPack';
 import { CakePackagingProvider } from './CakePackagingProvider';
 import { CakeTopperProvider } from './CakeTopperProvider';
+import { designerFont } from './designerFont';
 
 export function useDesignerScene(canvasContainerRef: Ref<HTMLElement | null>) {
     const isReady = ref(false);
@@ -26,6 +26,7 @@ export function useDesignerScene(canvasContainerRef: Ref<HTMLElement | null>) {
     let controls: OrbitControls;
     let transformControl: TransformControls;
     let floor: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>;
+    let environmentTarget: THREE.WebGLRenderTarget;
 
     // Asset providers
     const pack = new CakeAssetPack();
@@ -36,32 +37,77 @@ export function useDesignerScene(canvasContainerRef: Ref<HTMLElement | null>) {
 
     // State
     const cakeDefinitions = [
-        { id: 0, generate: () => pack.createRoundSingleLayer(), radius: 1.0, topY: 0.6 + 0.06 },
-        { id: 1, generate: () => pack.createRoundTwoLayer(), radius: 0.75, topY: 0.95 + 0.06 },
-        { id: 2, generate: () => pack.createRoundThreeLayer(), radius: 0.6, topY: 1.35 + 0.06 },
-        { id: 3, generate: () => pack.createSquareSingleLayer(), radius: 0.8, topY: 0.5 + 0.06 },
-        { id: 4, generate: () => pack.createSquareTwoLayer(), radius: 0.6, topY: 0.97 + 0.06 },
-        { id: 5, generate: () => pack.createHeartCake(), radius: 0.6, topY: 0.45 + 0.06 },
-        { id: 6, generate: () => pack.createBentoCake(), radius: 0.45, topY: 0.4 + 0.06 },
-        { id: 7, generate: () => pack.createSheetCake(), radius: 1.2, topY: 0.4 + 0.06 }
+        {
+            id: 0,
+            generate: () => pack.createRoundSingleLayer(),
+            radius: 1.0,
+            topY: 0.6 + 0.06,
+        },
+        {
+            id: 1,
+            generate: () => pack.createRoundTwoLayer(),
+            radius: 0.75,
+            topY: 0.95 + 0.06,
+        },
+        {
+            id: 2,
+            generate: () => pack.createRoundThreeLayer(),
+            radius: 0.6,
+            topY: 1.35 + 0.06,
+        },
+        {
+            id: 3,
+            generate: () => pack.createSquareSingleLayer(),
+            radius: 0.8,
+            topY: 0.5 + 0.06,
+        },
+        {
+            id: 4,
+            generate: () => pack.createSquareTwoLayer(),
+            radius: 0.6,
+            topY: 0.97 + 0.06,
+        },
+        {
+            id: 5,
+            generate: () => pack.createHeartCake(),
+            radius: 0.6,
+            topY: 0.45 + 0.06,
+        },
+        {
+            id: 6,
+            generate: () => pack.createBentoCake(),
+            radius: 0.45,
+            topY: 0.4 + 0.06,
+        },
+        {
+            id: 7,
+            generate: () => pack.createSheetCake(),
+            radius: 1.2,
+            topY: 0.4 + 0.06,
+        },
     ];
 
     let currentCakeDef = cakeDefinitions[0];
     let currentCakeMesh: THREE.Group | null = null;
     let currentPackaging: THREE.Group | null = null;
-    let loadedFont: Font | null = null;
     const placedDecos = shallowRef<THREE.Group[]>([]);
 
     let animationFrameId: number;
     let resizeObserver: ResizeObserver;
 
     // Interaction State
-    const currentMode = ref<'place_deco' | 'transform_translate' | 'transform_rotate' | 'draw_piping'>('place_deco');
+    const currentMode = ref<
+        | 'place_deco'
+        | 'transform_translate'
+        | 'transform_rotate'
+        | 'draw_piping'
+    >('place_deco');
     const selectedDeco = ref('none');
     const decoColor = ref('#FFB7B2');
     const decoScale = ref(1.0);
     const pipingThickness = ref(0.015);
     const customText = ref('');
+    const candleNumber = ref(0);
 
     // Raycasting
     const raycaster = new THREE.Raycaster();
@@ -74,8 +120,8 @@ export function useDesignerScene(canvasContainerRef: Ref<HTMLElement | null>) {
 
     const initScene = () => {
         if (!canvasContainerRef.value) {
-return;
-}
+            return;
+        }
 
         const width = canvasContainerRef.value.clientWidth;
         const height = canvasContainerRef.value.clientHeight;
@@ -87,7 +133,10 @@ return;
         camera = new THREE.PerspectiveCamera(32, width / height, 0.1, 100);
         camera.position.set(3, 4.5, 7);
 
-        renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+        renderer = new THREE.WebGLRenderer({
+            antialias: true,
+            preserveDrawingBuffer: true,
+        });
         renderer.setSize(width, height);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -108,12 +157,12 @@ return;
         // --- Studio Lighting Setup (3-point + ambient) ---
 
         // Ambient hemisphere (soft sky/ground fill)
-        const hemiLight = new THREE.HemisphereLight(0xFFF8F0, 0xD4C4B8, 0.5);
+        const hemiLight = new THREE.HemisphereLight(0xfff8f0, 0xd4c4b8, 0.5);
         hemiLight.position.set(0, 20, 0);
         scene.add(hemiLight);
 
         // Key Light (main directional — warm white)
-        const keyLight = new THREE.DirectionalLight(0xFFF5EE, 1.4);
+        const keyLight = new THREE.DirectionalLight(0xfff5ee, 1.4);
         keyLight.position.set(5, 12, 7);
         keyLight.castShadow = true;
         keyLight.shadow.mapSize.width = 2048;
@@ -125,45 +174,42 @@ return;
         keyLight.shadow.camera.top = 5;
         keyLight.shadow.camera.bottom = -5;
         keyLight.shadow.bias = -0.0005;
-        keyLight.shadow.normalBias = 0.02;
+        keyLight.shadow.normalBias = 0.003;
         scene.add(keyLight);
 
         // Fill Light (warm soft side)
-        const fillLight = new THREE.DirectionalLight(0xFFE4D0, 0.6);
+        const fillLight = new THREE.DirectionalLight(0xffe4d0, 0.6);
         fillLight.position.set(-6, 4, -4);
         scene.add(fillLight);
 
         // Rim / Back Light (cool accent for edge definition)
-        const rimLight = new THREE.DirectionalLight(0xE8E0FF, 0.35);
+        const rimLight = new THREE.DirectionalLight(0xe8e0ff, 0.35);
         rimLight.position.set(-2, 6, -8);
         scene.add(rimLight);
 
         // Subtle bottom bounce light
-        const bounceLight = new THREE.DirectionalLight(0xFFE8E0, 0.15);
+        const bounceLight = new THREE.DirectionalLight(0xffe8e0, 0.15);
         bounceLight.position.set(0, -2, 3);
         scene.add(bounceLight);
 
         // --- Environment Map for Reflections ---
         const pmremGenerator = new THREE.PMREMGenerator(renderer);
         pmremGenerator.compileCubemapShader();
-        const envScene = new THREE.Scene();
-        envScene.background = new THREE.Color(previewBackgroundColor);
-        // Add gradient to environment for soft reflections
-        const envTop = new THREE.Mesh(
-            new THREE.PlaneGeometry(20, 20),
-            new THREE.MeshBasicMaterial({ color: 0xFFFFFF, side: THREE.BackSide })
-        );
-        envTop.position.y = 10;
-        envTop.rotation.x = Math.PI / 2;
-        envScene.add(envTop);
-        const envRT = pmremGenerator.fromScene(envScene, 0.04);
-        scene.environment = envRT.texture;
+        const envScene = new RoomEnvironment();
+        environmentTarget = pmremGenerator.fromScene(envScene, 0.04);
+        scene.environment = environmentTarget.texture;
+        scene.environmentIntensity = 0.7;
+        envScene.dispose();
         pmremGenerator.dispose();
 
         // Floor
         floor = new THREE.Mesh(
             new THREE.PlaneGeometry(100, 100),
-            new THREE.MeshStandardMaterial({ color: previewFloorColor, roughness: 0.95, metalness: 0.0 })
+            new THREE.MeshStandardMaterial({
+                color: previewFloorColor,
+                roughness: 0.95,
+                metalness: 0.0,
+            }),
         );
         floor.rotation.x = -Math.PI / 2;
         floor.position.y = -0.2;
@@ -175,20 +221,15 @@ return;
         transformControl.addEventListener('dragging-changed', (event) => {
             controls.enabled = !event.value;
         });
-        scene.add(transformControl as unknown as THREE.Object3D);
-
-        // Font (loaded in background, only needed for custom 3D text)
-        new FontLoader().load('https://unpkg.com/three@0.160.0/examples/fonts/helvetiker_bold.typeface.json', (font) => {
-            loadedFont = font;
-        });
+        scene.add(transformControl.getHelper());
 
         setupInteraction();
 
         // Resize handling
         resizeObserver = new ResizeObserver(() => {
             if (!canvasContainerRef.value || !renderer || !camera) {
-return;
-}
+                return;
+            }
 
             const newWidth = canvasContainerRef.value.clientWidth;
             const newHeight = canvasContainerRef.value.clientHeight;
@@ -210,43 +251,51 @@ return;
         animationFrameId = requestAnimationFrame(animate);
 
         if (controls) {
-controls.update();
-}
+            controls.update();
+        }
 
         if (renderer && scene && camera) {
-renderer.render(scene, camera);
-}
+            renderer.render(scene, camera);
+        }
     };
 
     const setupInteraction = () => {
         if (!renderer) {
-return;
-}
+            return;
+        }
 
         const dom = renderer.domElement;
 
         dom.addEventListener('pointerdown', (e) => {
             if (e.button !== 0) {
-return;
-}
+                return;
+            }
 
             downPos.set(e.clientX, e.clientY);
             const rect = dom.getBoundingClientRect();
             mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
             mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-            
+
             raycaster.setFromCamera(mouse, camera);
 
             if (currentMode.value.startsWith('transform_')) {
-                const modeType = currentMode.value.split('_')[1] as 'translate' | 'rotate';
+                const modeType = currentMode.value.split('_')[1] as
+                    | 'translate'
+                    | 'rotate';
                 transformControl.setMode(modeType);
 
-                const intersects = raycaster.intersectObjects(placedDecos.value, true);
+                const intersects = raycaster.intersectObjects(
+                    placedDecos.value,
+                    true,
+                );
 
                 if (intersects.length > 0) {
                     let obj = intersects[0].object;
 
-                    while (obj.parent && !placedDecos.value.includes(obj as THREE.Group)) {
+                    while (
+                        obj.parent &&
+                        !placedDecos.value.includes(obj as THREE.Group)
+                    ) {
                         obj = obj.parent;
                     }
 
@@ -255,8 +304,8 @@ return;
                     }
                 } else {
                     if (!transformControl.dragging) {
-transformControl.detach();
-}
+                        transformControl.detach();
+                    }
                 }
 
                 return;
@@ -265,7 +314,10 @@ transformControl.detach();
             }
 
             if (currentMode.value === 'draw_piping' && currentCakeMesh) {
-                const intersects = raycaster.intersectObject(currentCakeMesh, true);
+                const intersects = raycaster.intersectObject(
+                    currentCakeMesh,
+                    true,
+                );
 
                 if (intersects.length > 0) {
                     controls.enabled = false;
@@ -278,8 +330,8 @@ transformControl.detach();
 
         dom.addEventListener('pointermove', (e) => {
             if (!isDrawing || !currentCakeMesh) {
-return;
-}
+                return;
+            }
 
             const rect = dom.getBoundingClientRect();
             mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -297,7 +349,13 @@ return;
 
                     if (drawingPoints.length > 1) {
                         const curve = new THREE.CatmullRomCurve3(drawingPoints);
-                        const tubeGeo = new THREE.TubeGeometry(curve, drawingPoints.length * 2, pipingThickness.value, 8, false);
+                        const tubeGeo = new THREE.TubeGeometry(
+                            curve,
+                            drawingPoints.length * 2,
+                            pipingThickness.value,
+                            8,
+                            false,
+                        );
 
                         if (!currentLineMesh) {
                             const pipingMat = new THREE.MeshPhysicalMaterial({
@@ -305,9 +363,12 @@ return;
                                 roughness: 0.3,
                                 clearcoat: 0.5,
                                 transmission: 0.05,
-                                thickness: pipingThickness.value
+                                thickness: pipingThickness.value,
                             });
-                            currentLineMesh = new THREE.Mesh(tubeGeo, pipingMat);
+                            currentLineMesh = new THREE.Mesh(
+                                tubeGeo,
+                                pipingMat,
+                            );
                             currentLineMesh.castShadow = true;
                             scene.add(currentLineMesh);
                         } else {
@@ -325,13 +386,18 @@ return;
                 controls.enabled = true;
 
                 if (currentLineMesh && currentCakeMesh) {
-                    currentLineMesh.geometry.applyMatrix4(currentCakeMesh.matrixWorld.clone().invert());
+                    currentLineMesh.geometry.applyMatrix4(
+                        currentCakeMesh.matrixWorld.clone().invert(),
+                    );
                     currentLineMesh.position.set(0, 0, 0);
                     currentLineMesh.rotation.set(0, 0, 0);
                     currentLineMesh.scale.set(1, 1, 1);
                     currentCakeMesh.add(currentLineMesh);
-                    
-                    const newDecos = [...placedDecos.value, currentLineMesh as unknown as THREE.Group];
+
+                    const newDecos = [
+                        ...placedDecos.value,
+                        currentLineMesh as unknown as THREE.Group,
+                    ];
                     placedDecos.value = newDecos;
                     currentLineMesh = null;
                 }
@@ -339,112 +405,184 @@ return;
                 return;
             }
 
-            const dist = downPos.distanceTo(new THREE.Vector2(e.clientX, e.clientY));
+            const dist = downPos.distanceTo(
+                new THREE.Vector2(e.clientX, e.clientY),
+            );
 
             if (dist > 5) {
-return;
-}
+                return;
+            }
 
             if (currentMode.value !== 'place_deco') {
-return;
-}
+                return;
+            }
 
             if (selectedDeco.value === 'none') {
-return;
-}
+                return;
+            }
 
             const rect = dom.getBoundingClientRect();
             mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
             mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
             raycaster.setFromCamera(mouse, camera);
-            
+
             if (!currentCakeMesh) {
-return;
-}
+                return;
+            }
 
             const intersects = raycaster.intersectObject(currentCakeMesh, true);
 
             if (intersects.length > 0) {
-                const hit = intersects.find(i => i.object.name === 'frosting' || i.object.name === 'sponge' || i.object.name === 'plate');
+                const hit = intersects.find(
+                    (i) =>
+                        i.object.name === 'frosting' ||
+                        i.object.name === 'sponge' ||
+                        i.object.name === 'plate',
+                );
 
                 if (hit && hit.face) {
-                    addDecoration(hit.object as THREE.Mesh, hit.point, hit.face.normal);
+                    addDecoration(
+                        hit.object as THREE.Mesh,
+                        hit.point,
+                        hit.face.normal,
+                    );
                 }
             }
         });
     };
 
-    const addDecoration = (hitObject: THREE.Mesh, intersectPoint: THREE.Vector3, intersectNormal: THREE.Vector3) => {
+    const addDecoration = (
+        hitObject: THREE.Mesh,
+        intersectPoint: THREE.Vector3,
+        intersectNormal: THREE.Vector3,
+    ) => {
         if (!currentCakeMesh) {
-return;
-}
+            return;
+        }
 
         let newDeco: THREE.Group | THREE.Mesh | null = null;
         const type = selectedDeco.value;
 
         if (type === 'custom_text') {
-            if (!loadedFont || !customText.value.trim()) {
-return;
-}
+            if (!customText.value.trim()) {
+                return;
+            }
 
             const textGeo = new TextGeometry(customText.value, {
-                font: loadedFont, size: 0.1, depth: 0.02,
-                curveSegments: 4, bevelEnabled: true,
-                bevelThickness: 0.005, bevelSize: 0.005, bevelSegments: 2
+                font: designerFont,
+                size: 0.1,
+                depth: 0.02,
+                curveSegments: 4,
+                bevelEnabled: true,
+                bevelThickness: 0.005,
+                bevelSize: 0.005,
+                bevelSegments: 2,
             });
             textGeo.center();
-            const textMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(decoColor.value), roughness: 0.2, metalness: 0.1 });
+            const textMat = new THREE.MeshStandardMaterial({
+                color: new THREE.Color(decoColor.value),
+                roughness: 0.2,
+                metalness: 0.1,
+            });
             const textMesh = new THREE.Mesh(textGeo, textMat);
             textMesh.position.y = 0.05;
             textMesh.castShadow = true;
             newDeco = new THREE.Group();
             newDeco.add(textMesh);
         } else {
-            switch(type) {
-                case 'rose': newDeco = decoProvider.createRose(); break;
-                case 'leaf': newDeco = decoProvider.createLeaf(); break;
-                case 'heart': newDeco = decoProvider.createHeartTopper(); break;
-                case 'mini_bow': newDeco = decoProvider.createMiniBow(); break;
-                case 'choco_shard': newDeco = decoProvider.createChocolateShard(); break;
-                case 'candle_1': newDeco = topperProvider.createCandleSet(1, new THREE.Color(decoColor.value)); break;
-                case 'candle_3': newDeco = topperProvider.createCandleSet(3, new THREE.Color(decoColor.value)); break;
-                case 'love_text': newDeco = topperProvider.createLoveTopper(new THREE.Color(decoColor.value)); break;
+            switch (type) {
+                case 'rose':
+                    newDeco = decoProvider.createRose(decoColor.value);
+                    break;
+                case 'leaf':
+                    newDeco = decoProvider.createLeaf();
+                    break;
+                case 'heart':
+                    newDeco = decoProvider.createHeartTopper(decoColor.value);
+                    break;
+                case 'mini_bow':
+                    newDeco = decoProvider.createMiniBow(decoColor.value);
+                    break;
+                case 'choco_shard':
+                    newDeco = decoProvider.createChocolateShard();
+                    break;
+                case 'gold_ball':
+                    newDeco = decoProvider.createGoldBall();
+                    break;
+                case 'candle_1':
+                    newDeco = topperProvider.createCandleSet(
+                        1,
+                        new THREE.Color(decoColor.value),
+                    );
+                    break;
+                case 'candle_3':
+                    newDeco = topperProvider.createCandleSet(
+                        3,
+                        new THREE.Color(decoColor.value),
+                    );
+                    break;
+                case 'candle_spiral':
+                    newDeco = topperProvider.createSpiralCandle(
+                        decoColor.value,
+                    );
+                    break;
+                case 'candle_number':
+                    newDeco = topperProvider.createNumberCandle(
+                        candleNumber.value,
+                        decoColor.value,
+                    );
+                    break;
+                case 'love_text':
+                    newDeco = topperProvider.createLoveTopper(
+                        new THREE.Color(decoColor.value),
+                    );
+                    break;
             }
         }
 
         if (!newDeco) {
-return;
-}
-
-        if (type === 'rose') {
-            newDeco.children.forEach(c => {
-                 if((c as THREE.Mesh).material) {
-                     ((c as THREE.Mesh).material as THREE.MeshStandardMaterial).color.set(decoColor.value);
-                 }
-            });
+            return;
         }
 
-        newDeco.name = "user_placed_decoration";
+        newDeco.name = 'user_placed_decoration';
         const localPoint = currentCakeMesh.worldToLocal(intersectPoint.clone());
-        const worldNormal = intersectNormal.clone().transformDirection(hitObject.matrixWorld);
-        const localNormal = worldNormal.clone().transformDirection(currentCakeMesh.matrixWorld.clone().invert());
+        const worldNormal = intersectNormal
+            .clone()
+            .transformDirection(hitObject.matrixWorld);
+        const localNormal = worldNormal
+            .clone()
+            .transformDirection(currentCakeMesh.matrixWorld.clone().invert());
 
         newDeco.position.copy(localPoint);
         const upVector = new THREE.Vector3(0, 1, 0);
         newDeco.quaternion.setFromUnitVectors(upVector, localNormal);
 
-        if (type !== 'love_text' && type !== 'custom_text') {
+        if (type === 'candle_number') {
+            const cameraDirection = currentCakeMesh
+                .worldToLocal(camera.position.clone())
+                .sub(localPoint);
+            cameraDirection.applyQuaternion(
+                newDeco.quaternion.clone().invert(),
+            );
+            newDeco.rotateY(Math.atan2(cameraDirection.x, cameraDirection.z));
+        } else if (type !== 'love_text' && type !== 'custom_text') {
             newDeco.rotateY(Math.random() * Math.PI * 2);
         }
 
         newDeco.traverse((child) => {
             if ((child as THREE.Mesh).isMesh) {
- child.castShadow = true; child.receiveShadow = true; 
-}
+                child.castShadow = true;
+                child.receiveShadow = true;
+            }
         });
 
         newDeco.scale.set(decoScale.value, decoScale.value, decoScale.value);
-        newDeco.userData = { type: type, localPoint: localPoint, localNormal: localNormal };
+        newDeco.userData = {
+            ...newDeco.userData,
+            type: type,
+            localPoint: localPoint,
+            localNormal: localNormal,
+        };
 
         currentCakeMesh.add(newDeco);
         placedDecos.value = [...placedDecos.value, newDeco as THREE.Group];
@@ -452,50 +590,66 @@ return;
 
     const applyFrostingAndDecor = (styleName: string, colorValue: string) => {
         if (!currentCakeMesh) {
-return;
-}
+            return;
+        }
 
         const hexColor = new THREE.Color(colorValue);
         frostingManager.setGlobalFrostingColor(hexColor);
 
         currentCakeMesh.traverse((child) => {
-            if ((child as THREE.Mesh).isMesh && child.name.includes("frosting")) {
-                if (styleName === "korean_minimalist") {
-                    (child as THREE.Mesh).material = frostingManager.getKoreanMinimalistMaterial(hexColor);
-                } else if (styleName === "whipped_cream") {
-                    (child as THREE.Mesh).material = frostingManager.getWhippedCreamMaterial(hexColor);
+            if (
+                (child as THREE.Mesh).isMesh &&
+                child.name.includes('frosting')
+            ) {
+                if (styleName === 'korean_minimalist') {
+                    (child as THREE.Mesh).material =
+                        frostingManager.getKoreanMinimalistMaterial(hexColor);
+                } else if (styleName === 'whipped_cream') {
+                    (child as THREE.Mesh).material =
+                        frostingManager.getWhippedCreamMaterial(hexColor);
                 } else {
-                    (child as THREE.Mesh).material = frostingManager.getSmoothButtercreamMaterial(hexColor);
+                    (child as THREE.Mesh).material =
+                        frostingManager.getSmoothButtercreamMaterial(hexColor);
                 }
             }
         });
 
-        const oldPiping = currentCakeMesh.getObjectByName("lambeth_vintage_piping");
+        const oldPiping = currentCakeMesh.getObjectByName(
+            'lambeth_vintage_piping',
+        );
 
         if (oldPiping) {
-currentCakeMesh.remove(oldPiping);
-}
+            currentCakeMesh.remove(oldPiping);
+        }
 
-        const oldDrip = currentCakeMesh.getObjectByName("drip_chocolate_layer");
+        const oldDrip = currentCakeMesh.getObjectByName('drip_chocolate_layer');
 
         if (oldDrip) {
-currentCakeMesh.remove(oldDrip);
-}
+            currentCakeMesh.remove(oldDrip);
+        }
 
-        if (styleName === "vintage_lambeth") {
-            const pipingDecor = frostingManager.createVintagePipingMesh(currentCakeDef.radius, 64, hexColor);
+        if (styleName === 'vintage_lambeth') {
+            const pipingDecor = frostingManager.createVintagePipingMesh(
+                currentCakeDef.radius,
+                64,
+                hexColor,
+            );
             pipingDecor.position.y = currentCakeDef.topY;
             currentCakeMesh.add(pipingDecor);
-        } else if (styleName === "drip_chocolate") {
-            const dripDecor = frostingManager.createDripEffectMesh(currentCakeDef.radius, currentCakeDef.topY, PastelColors.chocolateDrip);
+        } else if (styleName === 'drip_chocolate') {
+            const dripDecor = frostingManager.createDripEffectMesh(
+                currentCakeDef.radius,
+                currentCakeDef.topY,
+                PastelColors.chocolateDrip,
+            );
             currentCakeMesh.add(dripDecor);
         }
     };
 
     const switchCakeShape = (index: number) => {
         if (currentCakeMesh) {
-scene.remove(currentCakeMesh);
-}
+            scene.remove(currentCakeMesh);
+        }
 
         currentCakeDef = cakeDefinitions[index];
         currentCakeMesh = currentCakeDef.generate();
@@ -506,24 +660,25 @@ scene.remove(currentCakeMesh);
 
     const switchPackaging = (type: string) => {
         if (currentPackaging) {
- scene.remove(currentPackaging); currentPackaging = null; 
-}
+            scene.remove(currentPackaging);
+            currentPackaging = null;
+        }
 
         if (type === 'box_base') {
-currentPackaging = packagingProvider.createSquareBoxBase(3.5);
-} else if (type === 'dome_cover') {
-currentPackaging = packagingProvider.createDomeCover(1.6, 1.8);
-}
+            currentPackaging = packagingProvider.createSquareBoxBase(3.5);
+        } else if (type === 'dome_cover') {
+            currentPackaging = packagingProvider.createDomeCover(1.6, 1.8);
+        }
 
         if (currentPackaging) {
-scene.add(currentPackaging);
-}
+            scene.add(currentPackaging);
+        }
     };
 
     const setPreviewBackground = () => {
         if (!scene) {
-return;
-}
+            return;
+        }
 
         scene.background = new THREE.Color(previewBackgroundColor);
 
@@ -539,8 +694,8 @@ return;
             const lastDeco = newDecos.pop();
 
             if (lastDeco && lastDeco.parent) {
-lastDeco.parent.remove(lastDeco);
-}
+                lastDeco.parent.remove(lastDeco);
+            }
 
             placedDecos.value = newDecos;
         }
@@ -548,18 +703,18 @@ lastDeco.parent.remove(lastDeco);
 
     const clearDecorations = () => {
         transformControl.detach();
-        placedDecos.value.forEach(deco => {
+        placedDecos.value.forEach((deco) => {
             if (deco.parent) {
-deco.parent.remove(deco);
-}
+                deco.parent.remove(deco);
+            }
         });
         placedDecos.value = [];
     };
 
     const updateLastDecoScale = (scale: number) => {
         if (placedDecos.value.length === 0) {
-return;
-}
+            return;
+        }
 
         const lastDeco = placedDecos.value[placedDecos.value.length - 1];
 
@@ -581,24 +736,35 @@ return;
         transformControl.detach();
 
         if (!currentCakeMesh) {
-return;
-}
+            return;
+        }
 
         const exporter = new GLTFExporter();
         const exportScene = new THREE.Scene();
         exportScene.add(currentCakeMesh.clone());
 
         if (currentPackaging) {
-exportScene.add(currentPackaging.clone());
-}
+            exportScene.add(currentPackaging.clone());
+        }
 
-        exporter.parse(exportScene, (gltf) => {
-            const blob = new Blob([gltf as ArrayBuffer], { type: 'application/octet-stream' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url; link.download = `cake_design_${Date.now()}.glb`;
-            document.body.appendChild(link); link.click(); document.body.removeChild(link); URL.revokeObjectURL(url);
-        }, (error) => console.error("Export Error:", error), { binary: true });
+        exporter.parse(
+            exportScene,
+            (gltf) => {
+                const blob = new Blob([gltf as ArrayBuffer], {
+                    type: 'application/octet-stream',
+                });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `cake_design_${Date.now()}.glb`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+            },
+            (error) => console.error('Export Error:', error),
+            { binary: true },
+        );
     };
 
     // Initialize immediately — the composable is called after DOM is ready
@@ -606,6 +772,9 @@ exportScene.add(currentPackaging.clone());
 
     const dispose = () => {
         cancelAnimationFrame(animationFrameId);
+        controls?.dispose();
+        transformControl?.dispose();
+        environmentTarget?.dispose();
 
         if (resizeObserver) {
             resizeObserver.disconnect();
@@ -614,7 +783,6 @@ exportScene.add(currentPackaging.clone());
         if (renderer) {
             renderer.dispose();
         }
-
     };
 
     return {
@@ -625,6 +793,7 @@ exportScene.add(currentPackaging.clone());
         decoScale,
         pipingThickness,
         customText,
+        candleNumber,
         switchCakeShape,
         applyFrostingAndDecor,
         switchPackaging,
@@ -635,6 +804,6 @@ exportScene.add(currentPackaging.clone());
         exportSnapshot,
         exportGLB,
         placedDecos,
-        dispose
+        dispose,
     };
 }
