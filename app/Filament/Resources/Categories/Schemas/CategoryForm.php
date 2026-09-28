@@ -25,6 +25,7 @@ class CategoryForm
                 FileUpload::make('image')
                     ->label('Foto Kategori')
                     ->image()
+                    ->disk('public')
                     ->directory('categories'),
             ]);
     }

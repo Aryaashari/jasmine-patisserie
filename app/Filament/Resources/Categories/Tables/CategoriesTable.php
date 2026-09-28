@@ -16,6 +16,7 @@ class CategoriesTable
         return $table
             ->columns([
                 ImageColumn::make('image')
+                    ->disk('public')
                     ->label('Foto'),
                 TextColumn::make('name')->searchable()->sortable(),
                 TextColumn::make('slug')->searchable()->sortable(),

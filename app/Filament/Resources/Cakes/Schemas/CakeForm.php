@@ -2,7 +2,14 @@
 
 namespace App\Filament\Resources\Cakes\Schemas;
 
+use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Str;
 
 class CakeForm
 {
@@ -10,34 +17,35 @@ class CakeForm
     {
         return $schema
             ->components([
-                \Filament\Forms\Components\Select::make('category_id')
+                Select::make('category_id')
                     ->relationship('category', 'name')
                     ->required(),
-                \Filament\Forms\Components\TextInput::make('name')
+                TextInput::make('name')
                     ->required()
                     ->maxLength(255)
                     ->live(onBlur: true)
-                    ->afterStateUpdated(fn (string $operation, $state, $set) => $operation === 'create' ? $set('slug', \Illuminate\Support\Str::slug($state)) : null),
-                \Filament\Forms\Components\TextInput::make('slug')
+                    ->afterStateUpdated(fn (string $operation, $state, $set) => $operation === 'create' ? $set('slug', Str::slug($state)) : null),
+                TextInput::make('slug')
                     ->required()
                     ->maxLength(255)
                     ->unique(ignoreRecord: true),
-                \Filament\Forms\Components\Textarea::make('description')
+                Textarea::make('description')
                     ->columnSpanFull(),
-                \Filament\Forms\Components\TextInput::make('price')
+                TextInput::make('price')
                     ->required()
                     ->numeric()
                     ->prefix('Rp'),
-                \Filament\Forms\Components\FileUpload::make('image')
+                FileUpload::make('image')
                     ->image()
+                    ->disk('public')
                     ->directory('cakes'),
-                \Filament\Forms\Components\Toggle::make('is_signature')
+                Toggle::make('is_signature')
                     ->label('Signature Cake')
                     ->default(false),
-                \Filament\Forms\Components\DateTimePicker::make('created_at')
+                DateTimePicker::make('created_at')
                     ->label('Waktu Tambah')
                     ->native(false),
-                \Filament\Forms\Components\DateTimePicker::make('updated_at')
+                DateTimePicker::make('updated_at')
                     ->label('Waktu Edit')
                     ->native(false),
             ]);
