@@ -5,12 +5,19 @@ import GalleryCakeCard from '@/components/GalleryCakeCard.vue';
 import MainLayout from '@/layouts/MainLayout.vue';
 
 const props = defineProps<{
-    categories: Array<{ value: string, label: string }>;
+    categories: Array<{ value: string; label: string }>;
     cakes: any[];
+    selectedCategory?: string;
 }>();
 
 // Filter States
-const selectedCategory = ref('All');
+const selectedCategory = ref(
+    props.categories.some(
+        (category) => category.value === props.selectedCategory,
+    )
+        ? props.selectedCategory
+        : 'All',
+);
 const minPrice = ref(0);
 const maxPrice = ref(5000000);
 const maxRangeLimit = 5000000;
@@ -75,67 +82,124 @@ const showMobileFilters = ref(false);
 
     <MainLayout>
         <!-- Page Header -->
-        <header class="relative pt-32 pb-20 md:pt-40 md:pb-28 overflow-hidden bg-[#fff8f7]">
+        <header
+            class="relative overflow-hidden bg-[#fff8f7] pt-32 pb-20 md:pt-40 md:pb-28"
+        >
             <!-- Decorative background elements -->
-            <div class="absolute inset-0 z-0 opacity-[0.03] bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMiIgY3k9IjIiIHI9IjIiIGZpbGw9IiMyMDEhMWEiLz48L3N2Zz4=')]"></div>
-            <div class="absolute -top-[20%] -left-[10%] w-[60%] h-[70%] rounded-full bg-gradient-to-r from-[#ac2471]/10 to-[#fd68b3]/10 blur-[100px] z-0 animate-pulse-slow"></div>
-            <div class="absolute -bottom-[20%] -right-[10%] w-[50%] h-[60%] rounded-full bg-gradient-to-l from-[#d4af37]/10 to-[#ffe088]/10 blur-[80px] z-0 animate-pulse-slow" style="animation-delay: 2s"></div>
+            <div
+                class="absolute inset-0 z-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMiIgY3k9IjIiIHI9IjIiIGZpbGw9IiMyMDEhMWEiLz48L3N2Zz4=')] opacity-[0.03]"
+            ></div>
+            <div
+                class="animate-pulse-slow absolute -top-[20%] -left-[10%] z-0 h-[70%] w-[60%] rounded-full bg-gradient-to-r from-[#ac2471]/10 to-[#fd68b3]/10 blur-[100px]"
+            ></div>
+            <div
+                class="animate-pulse-slow absolute -right-[10%] -bottom-[20%] z-0 h-[60%] w-[50%] rounded-full bg-gradient-to-l from-[#d4af37]/10 to-[#ffe088]/10 blur-[80px]"
+                style="animation-delay: 2s"
+            ></div>
 
-            <div class="relative z-10 mx-auto max-w-5xl px-4 text-center md:px-16">
+            <div
+                class="relative z-10 mx-auto max-w-5xl px-4 text-center md:px-16"
+            >
                 <!-- Badge -->
-                <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full glass mb-6 border border-[#ac2471]/20 shadow-sm animate-fade-in-up opacity-0" style="animation-fill-mode: forwards;">
-                    <span class="w-2 h-2 rounded-full bg-[#ac2471] animate-pulse"></span>
-                    <span class="text-xs font-bold text-[#ac2471] tracking-wider uppercase">Koleksi Spesial</span>
+                <div
+                    class="glass animate-fade-in-up mb-6 inline-flex items-center gap-2 rounded-full border border-[#ac2471]/20 px-4 py-2 opacity-0 shadow-sm"
+                    style="animation-fill-mode: forwards"
+                >
+                    <span
+                        class="h-2 w-2 animate-pulse rounded-full bg-[#ac2471]"
+                    ></span>
+                    <span
+                        class="text-xs font-bold tracking-wider text-[#ac2471] uppercase"
+                        >Koleksi Spesial</span
+                    >
                 </div>
-                
+
                 <!-- Title -->
-                <h1 class="font-display text-on-surface mb-6 text-[40px] font-extrabold leading-tight tracking-tight md:text-[56px] lg:text-[64px] animate-fade-in-up opacity-0" style="animation-delay: 150ms; animation-fill-mode: forwards;">
-                    Galeri <span class="text-transparent bg-clip-text bg-gradient-to-r from-[#ac2471] to-[#d4af37]">Kue Kami</span>
+                <h1
+                    class="animate-fade-in-up mb-6 font-display text-[40px] leading-tight font-extrabold tracking-tight text-on-surface opacity-0 md:text-[56px] lg:text-[64px]"
+                    style="
+                        animation-delay: 150ms;
+                        animation-fill-mode: forwards;
+                    "
+                >
+                    Galeri
+                    <span
+                        class="bg-gradient-to-r from-[#ac2471] to-[#d4af37] bg-clip-text text-transparent"
+                        >Kue Kami</span
+                    >
                 </h1>
-                
+
                 <!-- Description -->
-                <p class="text-on-surface-variant font-body mx-auto w-full max-w-[700px] text-lg leading-relaxed md:text-xl animate-fade-in-up opacity-0" style="animation-delay: 300ms; animation-fill-mode: forwards;">
-                    Temukan koleksi kue artisan, cupcake, dan dessert box buatan tangan kami yang dirancang untuk perayaan termanis dalam hidup Anda.
+                <p
+                    class="animate-fade-in-up mx-auto w-full max-w-[700px] font-body text-lg leading-relaxed text-on-surface-variant opacity-0 md:text-xl"
+                    style="
+                        animation-delay: 300ms;
+                        animation-fill-mode: forwards;
+                    "
+                >
+                    Temukan koleksi kue artisan, cupcake, dan dessert box buatan
+                    tangan kami yang dirancang untuk perayaan termanis dalam
+                    hidup Anda.
                 </p>
             </div>
         </header>
 
         <!-- Two-column Layout -->
-        <div class="mx-auto max-w-7xl px-4 md:px-16 py-12 md:py-16 flex flex-col lg:flex-row gap-8 items-start">
-            
+        <div
+            class="mx-auto flex max-w-7xl flex-col items-start gap-8 px-4 py-12 md:px-16 md:py-16 lg:flex-row"
+        >
             <!-- Mobile Filter Toggle (shows on small screens only) -->
             <button
                 @click="showMobileFilters = !showMobileFilters"
-                class="lg:hidden flex items-center justify-center gap-2 w-full rounded-xl border border-[#ac2471]/30 px-4 py-3 text-sm font-semibold text-[#ac2471] bg-white/50 mb-2"
+                class="mb-2 flex w-full items-center justify-center gap-2 rounded-xl border border-[#ac2471]/30 bg-white/50 px-4 py-3 text-sm font-semibold text-[#ac2471] lg:hidden"
             >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M4 6h16M4 12h16M4 18h7"/>
+                <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                >
+                    <path d="M4 6h16M4 12h16M4 18h7" />
                 </svg>
-                {{ showMobileFilters ? 'Sembunyikan Filter' : 'Tampilkan Filter' }}
+                {{
+                    showMobileFilters
+                        ? 'Sembunyikan Filter'
+                        : 'Tampilkan Filter'
+                }}
             </button>
 
             <!-- Sidebar Filter -->
-            <aside 
+            <aside
                 :class="[
-                    'w-full lg:w-1/4 shrink-0 glass-dark rounded-2xl p-6 border border-primary-container/20 lg:sticky lg:top-[100px] transition-all duration-300',
-                    showMobileFilters ? 'block' : 'hidden lg:block'
+                    'glass-dark w-full shrink-0 rounded-2xl border border-primary-container/20 p-6 transition-all duration-300 lg:sticky lg:top-[100px] lg:w-1/4',
+                    showMobileFilters ? 'block' : 'hidden lg:block',
                 ]"
             >
-                <h2 class="text-xl font-display font-bold text-[#ac2471] mb-6 hidden lg:block">Filter Pencarian</h2>
-                
+                <h2
+                    class="mb-6 hidden font-display text-xl font-bold text-[#ac2471] lg:block"
+                >
+                    Filter Pencarian
+                </h2>
+
                 <!-- Category Filter -->
                 <div class="mb-8">
-                    <h3 class="label-uppercase text-on-surface-variant mb-4 block">Kategori</h3>
+                    <h3
+                        class="label-uppercase mb-4 block text-on-surface-variant"
+                    >
+                        Kategori
+                    </h3>
                     <div class="flex flex-col gap-2">
                         <button
                             v-for="cat in categories"
                             :key="cat.value"
                             @click="selectedCategory = cat.value"
                             :class="[
-                                'text-left px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer border',
+                                'cursor-pointer rounded-xl border px-4 py-2.5 text-left text-sm font-medium transition-all duration-200',
                                 selectedCategory === cat.value
-                                    ? 'bg-gradient-to-r from-[#ac2471] to-[#8b008b] text-white border-transparent shadow-md'
-                                    : 'bg-white/50 text-on-surface-variant border-outline-variant hover:border-[#ac2471]/50 hover:bg-white'
+                                    ? 'border-transparent bg-gradient-to-r from-[#ac2471] to-[#8b008b] text-white shadow-md'
+                                    : 'border-outline-variant bg-white/50 text-on-surface-variant hover:border-[#ac2471]/50 hover:bg-white',
                             ]"
                         >
                             {{ cat.label }}
@@ -145,46 +209,75 @@ const showMobileFilters = ref(false);
 
                 <!-- Price Range Inputs -->
                 <div class="mb-8">
-                    <h3 class="label-uppercase text-on-surface-variant mb-4 block">Range Harga</h3>
-                    
+                    <h3
+                        class="label-uppercase mb-4 block text-on-surface-variant"
+                    >
+                        Range Harga
+                    </h3>
+
                     <div class="flex flex-col gap-3">
                         <div class="relative">
-                            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-on-surface-variant font-medium">Rp</span>
+                            <span
+                                class="absolute top-1/2 left-3 -translate-y-1/2 text-sm font-medium text-on-surface-variant"
+                                >Rp</span
+                            >
                             <input
                                 type="number"
                                 v-model.number="minPrice"
                                 min="0"
                                 placeholder="Harga Minimum"
-                                class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-outline-variant bg-white/50 text-sm focus:ring-2 focus:ring-[#ac2471]/20 focus:border-[#ac2471] outline-none transition-all"
+                                class="w-full rounded-xl border border-outline-variant bg-white/50 py-2.5 pr-3 pl-9 text-sm transition-all outline-none focus:border-[#ac2471] focus:ring-2 focus:ring-[#ac2471]/20"
                             />
                         </div>
-                        <div class="text-center text-on-surface-variant text-xs font-bold uppercase tracking-wider">Sampai</div>
+                        <div
+                            class="text-center text-xs font-bold tracking-wider text-on-surface-variant uppercase"
+                        >
+                            Sampai
+                        </div>
                         <div class="relative">
-                            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-on-surface-variant font-medium">Rp</span>
+                            <span
+                                class="absolute top-1/2 left-3 -translate-y-1/2 text-sm font-medium text-on-surface-variant"
+                                >Rp</span
+                            >
                             <input
                                 type="number"
                                 v-model.number="maxPrice"
                                 min="0"
                                 placeholder="Harga Maksimum"
-                                class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-outline-variant bg-white/50 text-sm focus:ring-2 focus:ring-[#ac2471]/20 focus:border-[#ac2471] outline-none transition-all"
+                                class="w-full rounded-xl border border-outline-variant bg-white/50 py-2.5 pr-3 pl-9 text-sm transition-all outline-none focus:border-[#ac2471] focus:ring-2 focus:ring-[#ac2471]/20"
                             />
                         </div>
                     </div>
                 </div>
 
                 <!-- Reset Button & Count -->
-                <div class="pt-6 border-t border-outline-variant/30 flex flex-col gap-4">
-                    <div class="flex justify-between items-center text-sm font-medium">
-                        <span class="text-on-surface-variant">Menampilkan:</span>
-                        <span class="text-[#ac2471] font-bold">{{ filteredCakes.length }} Kue</span>
+                <div
+                    class="flex flex-col gap-4 border-t border-outline-variant/30 pt-6"
+                >
+                    <div
+                        class="flex items-center justify-between text-sm font-medium"
+                    >
+                        <span class="text-on-surface-variant"
+                            >Menampilkan:</span
+                        >
+                        <span class="font-bold text-[#ac2471]"
+                            >{{ filteredCakes.length }} Kue</span
+                        >
                     </div>
                     <button
                         v-if="hasActiveFilters"
                         @click="resetFilters"
-                        class="w-full py-2.5 rounded-xl border-2 border-[#ac2471]/20 text-[#ac2471] text-sm font-semibold hover:bg-[#ac2471] hover:text-white hover:border-[#ac2471] transition-all cursor-pointer flex items-center justify-center gap-2"
+                        class="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-[#ac2471]/20 py-2.5 text-sm font-semibold text-[#ac2471] transition-all hover:border-[#ac2471] hover:bg-[#ac2471] hover:text-white"
                     >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                            <path d="M18 6L6 18M6 6l12 12"/>
+                        <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2.5"
+                        >
+                            <path d="M18 6L6 18M6 6l12 12" />
                         </svg>
                         Reset Filter
                     </button>
@@ -192,7 +285,7 @@ const showMobileFilters = ref(false);
             </aside>
 
             <!-- Gallery Grid Content -->
-            <main class="w-full lg:w-3/4 flex-1">
+            <main class="w-full flex-1 lg:w-3/4">
                 <!-- Stagger entry container -->
                 <TransitionGroup
                     tag="div"
@@ -211,20 +304,37 @@ const showMobileFilters = ref(false);
                 <!-- Empty State -->
                 <div
                     v-else
-                    class="flex flex-col items-center justify-center text-center py-20 px-4 bg-white/40 rounded-[24px] border border-outline-variant/30"
+                    class="flex flex-col items-center justify-center rounded-[24px] border border-outline-variant/30 bg-white/40 px-4 py-20 text-center"
                 >
-                    <div class="bg-surface-container rounded-full p-6 mb-6">
-                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#ac2471" stroke-width="1.5">
-                            <path d="M12 2a10 10 0 1010 10A10 10 0 0012 2zm0 18a8 8 0 118-8 8 8 0 01-8 8zm1-13h-2v6h2zm0 8h-2v2h2z"/>
+                    <div class="mb-6 rounded-full bg-surface-container p-6">
+                        <svg
+                            width="48"
+                            height="48"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="#ac2471"
+                            stroke-width="1.5"
+                        >
+                            <path
+                                d="M12 2a10 10 0 1010 10A10 10 0 0012 2zm0 18a8 8 0 118-8 8 8 0 01-8 8zm1-13h-2v6h2zm0 8h-2v2h2z"
+                            />
                         </svg>
                     </div>
-                    <h3 class="font-display text-xl font-bold text-on-surface mb-2">Kue Tidak Ditemukan</h3>
-                    <p class="text-on-surface-variant font-body max-w-[448px] text-sm leading-relaxed mb-6">
-                        Tidak ada koleksi kue yang sesuai dengan filter kategori atau rentang harga yang dipilih. Cobalah untuk mereset filter atau menyesuaikan rentang pencarian Anda.
+                    <h3
+                        class="mb-2 font-display text-xl font-bold text-on-surface"
+                    >
+                        Kue Tidak Ditemukan
+                    </h3>
+                    <p
+                        class="mb-6 max-w-[448px] font-body text-sm leading-relaxed text-on-surface-variant"
+                    >
+                        Tidak ada koleksi kue yang sesuai dengan filter kategori
+                        atau rentang harga yang dipilih. Cobalah untuk mereset
+                        filter atau menyesuaikan rentang pencarian Anda.
                     </p>
                     <button
                         @click="resetFilters"
-                        class="gradient-button text-on-primary rounded-full px-6 py-2.5 text-sm font-semibold shadow-sm transition-all duration-300 hover:scale-105"
+                        class="gradient-button rounded-full px-6 py-2.5 text-sm font-semibold text-on-primary shadow-sm transition-all duration-300 hover:scale-105"
                     >
                         Lihat Semua Koleksi
                     </button>
@@ -269,7 +379,8 @@ const showMobileFilters = ref(false);
     }
 }
 @keyframes pulse-slow {
-    0%, 100% {
+    0%,
+    100% {
         opacity: 0.8;
         transform: scale(1);
     }
