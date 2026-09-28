@@ -16,6 +16,9 @@ import { CakeTopperProvider } from './CakeTopperProvider';
 
 export function useDesignerScene(canvasContainerRef: Ref<HTMLElement | null>) {
     const isReady = ref(false);
+    const previewBackgroundColor = 0xffffff;
+    const lightCakeFloorColor = 0xe4e7eb;
+    const darkCakeFloorColor = 0xf6f7f8;
 
     // Three.js instances
     let scene: THREE.Scene;
@@ -23,6 +26,7 @@ export function useDesignerScene(canvasContainerRef: Ref<HTMLElement | null>) {
     let renderer: THREE.WebGLRenderer;
     let controls: OrbitControls;
     let transformControl: TransformControls;
+    let floor: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>;
 
     // Asset providers
     const pack = new CakeAssetPack();
@@ -78,8 +82,8 @@ return;
         const height = canvasContainerRef.value.clientHeight;
 
         scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x2a2a40);
-        scene.fog = new THREE.Fog(0x2a2a40, 12, 60);
+        scene.background = new THREE.Color(previewBackgroundColor);
+        scene.fog = new THREE.Fog(previewBackgroundColor, 12, 60);
 
         camera = new THREE.PerspectiveCamera(32, width / height, 0.1, 100);
         camera.position.set(3, 4.5, 7);
@@ -144,7 +148,7 @@ return;
         const pmremGenerator = new THREE.PMREMGenerator(renderer);
         pmremGenerator.compileCubemapShader();
         const envScene = new THREE.Scene();
-        envScene.background = new THREE.Color(0x2a2a40);
+        envScene.background = new THREE.Color(previewBackgroundColor);
         // Add gradient to environment for soft reflections
         const envTop = new THREE.Mesh(
             new THREE.PlaneGeometry(20, 20),
@@ -158,9 +162,9 @@ return;
         pmremGenerator.dispose();
 
         // Floor
-        const floor = new THREE.Mesh(
+        floor = new THREE.Mesh(
             new THREE.PlaneGeometry(100, 100),
-            new THREE.MeshStandardMaterial({ color: 0x2a2a40, roughness: 0.95, metalness: 0.0 })
+            new THREE.MeshStandardMaterial({ color: lightCakeFloorColor, roughness: 0.95, metalness: 0.0 })
         );
         floor.rotation.x = -Math.PI / 2;
         floor.position.y = -0.2;
@@ -517,6 +521,24 @@ scene.add(currentPackaging);
 }
     };
 
+    const setPreviewBackground = (frostingColor: string) => {
+        if (!scene) {
+return;
+}
+
+        scene.background = new THREE.Color(previewBackgroundColor);
+
+        if (scene.fog) {
+            scene.fog.color.set(previewBackgroundColor);
+        }
+
+        if (floor) {
+            const cakeColor = new THREE.Color(frostingColor);
+            const luminance = (0.2126 * cakeColor.r) + (0.7152 * cakeColor.g) + (0.0722 * cakeColor.b);
+            floor.material.color.set(luminance > 0.72 ? lightCakeFloorColor : darkCakeFloorColor);
+        }
+    };
+
     const undoDecoration = () => {
         if (placedDecos.value.length > 0) {
             transformControl.detach();
@@ -612,6 +634,7 @@ exportScene.add(currentPackaging.clone());
         switchCakeShape,
         applyFrostingAndDecor,
         switchPackaging,
+        setPreviewBackground,
         undoDecoration,
         clearDecorations,
         updateLastDecoScale,

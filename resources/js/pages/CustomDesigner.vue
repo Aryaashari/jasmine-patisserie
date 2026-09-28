@@ -42,7 +42,10 @@ const onCanvasReady = (el: HTMLElement) => {
 
     // We need to map our wizard state changes to the Three.js scene update functions.
     watch(baseShape, (val) => sceneMethods.switchCakeShape(val));
-    watch([frostingStyle, frostingColor], ([style, color]) => sceneMethods.applyFrostingAndDecor(style, color));
+    watch([frostingStyle, frostingColor], ([style, color]) => {
+        sceneMethods.applyFrostingAndDecor(style, color);
+        sceneMethods.setPreviewBackground(color);
+    });
     watch(interactionMode, (val) => sceneMethods.currentMode.value = val);
     watch(selectedDecoType, (val) => sceneMethods.selectedDeco.value = val);
     watch(decoColor, (val) => sceneMethods.decoColor.value = val);
@@ -53,6 +56,7 @@ const onCanvasReady = (el: HTMLElement) => {
     watch(pipingThickness, (val) => sceneMethods.pipingThickness.value = val);
     watch(customText, (val) => sceneMethods.customText.value = val);
     watch(packaging, (val) => sceneMethods.switchPackaging(val));
+    sceneMethods.setPreviewBackground(frostingColor.value);
 };
 
 const handleUndo = () => sceneMethods?.undoDecoration();
@@ -69,7 +73,7 @@ onBeforeUnmount(() => {
     <MainLayout>
         <Head title="Desainer Kue Kustom | Jasmine Patisserie" />
         
-        <div class="h-[calc(100vh-64px)] w-full mt-16 overflow-hidden">
+        <div class="mt-[88px] h-[calc(100dvh-88px)] w-full overflow-hidden md:mt-[104px] md:h-[calc(100dvh-104px)]">
             <!-- Mobile: Vertical Split, Desktop: Horizontal Split -->
             <div class="flex h-full flex-col-reverse md:flex-row">
                 
